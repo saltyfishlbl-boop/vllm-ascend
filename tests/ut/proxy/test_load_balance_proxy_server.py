@@ -45,6 +45,10 @@ def _worker_port(port: int) -> int:
 
 # The 100-port step exceeds the largest gap between any two of the fixed
 # ports below, so no two logical ports of different workers can collide.
+# Modules in this directory must additionally keep their base ports in
+# distinct 1000-wide blocks (this module: 19xxx, the layerwise module: 21xxx)
+# so that the per-worker shift of one module can never land on another
+# module's bases (CI runs pytest -n 8, i.e. at most base+700).
 MOCK_PREFILL_PORT = _worker_port(19001)
 MOCK_DECODE_PORT = _worker_port(19002)
 PROXY_PORT = _worker_port(19080)

@@ -35,11 +35,16 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 PROXY_SCRIPT = REPO_ROOT / "examples" / "disaggregated_prefill_v1" / "load_balance_proxy_layerwise_server_example.py"
 MOCK_BACKEND_SCRIPT = Path(__file__).resolve().parent / "test_load_balance_proxy_server.py"
 
-# Distinct base ports from the main proxy module so both modules can run in
-# parallel xdist workers without colliding.
-MOCK_PREFILL_PORT = _worker_port(19101)
-MOCK_DECODE_PORT = _worker_port(19102)
-PROXY_PORT = _worker_port(19181)
+# Base ports must live in a 1000-wide block that no other proxy test module
+# uses. `_worker_port` shifts bases by (xdist worker index * 100), so with
+# bases only 100 apart the shifted ports of two modules meet: this module on
+# gw0 and test_load_balance_proxy_server on gw1 would both bind 19101/19102
+# (19001+100 == 19101+0), and each fixture's `_kill_port` then kills the other
+# module's mock backends mid-run. CI runs pytest -n 8, so a module occupies at
+# most base..base+700; the main proxy module's block tops out at 19999+700.
+MOCK_PREFILL_PORT = _worker_port(21001)
+MOCK_DECODE_PORT = _worker_port(21002)
+PROXY_PORT = _worker_port(21080)
 
 
 def _tail(path: Path, lines: int = 40) -> str:
